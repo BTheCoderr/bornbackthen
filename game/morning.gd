@@ -216,7 +216,8 @@ func _build_world() -> void:
 	for ix in range(19):
 		for iz in range(3):
 			var wash := rng.randf_range(0.79,1.20)
-			_box(Vector3(-3.42+ix*0.38,0.075,-1.94+iz*1.95),Vector3(0.366,0.12,1.94),oak*wash)
+			var plank := _box(Vector3(-3.42+ix*0.38,0.075,-1.94+iz*1.95),Vector3(0.366,0.12,1.94),oak*wash)
+			plank.material_override = _weathered_surface(oak*wash, true)
 	for i in range(15):
 		var p := Vector3(-3.43+i*0.49,0.26,-2.85)
 		_box(p,Vector3(0.47,0.34,0.40),stone*rng.randf_range(0.8,1.25))
@@ -244,7 +245,8 @@ func _build_world() -> void:
 		for j in range(6):
 			if i < 3 and j > 0 and j < 5:
 				continue
-			_box(Vector3(-2.85+j*0.28,0.26+i*0.27,-2.55),Vector3(0.27,0.26,0.49),stone*rng.randf_range(0.77,1.21))
+			var block := _box(Vector3(-2.85+j*0.28,0.26+i*0.27,-2.55),Vector3(0.27,0.26,0.49),stone*rng.randf_range(0.77,1.21))
+			block.material_override = _weathered_surface(stone, false)
 	_box(Vector3(-2.15,0.19,-1.93),Vector3(1.78,0.19,1.08),stone)
 	_box(Vector3(-2.15,0.58,-2.76),Vector3(1.10,0.52,0.05),Color("#201b1a"))
 	for i in range(3):
@@ -1864,3 +1866,25 @@ func _add_village_ground_detail() -> void:
 	var grass := MultiMeshInstance3D.new()
 	grass.multimesh = batch
 	village.add_child(grass)
+
+var surface_cache: Dictionary = {}
+
+func _weathered_surface(tint: Color, wood: bool) -> StandardMaterial3D:
+	var key := "wood" if wood else "stone"
+	if not surface_cache.has(key):
+		var noise := FastNoiseLite.new()
+		noise.seed = 1450 if wood else 1451
+		noise.frequency = 0.075 if wood else 0.12
+		var image := Image.create(128, 128, false, Image.FORMAT_RGB8)
+		for y in range(128):
+			for x in range(128):
+				var n := noise.get_noise_2d(float(x)*5.0 if wood else float(x), float(y)*0.22 if wood else float(y))
+				var value := clampf(0.77 + n*0.28, 0.4, 1.0)
+				image.set_pixel(x,y,Color(value,value,value))
+		image.generate_mipmaps()
+		surface_cache[key] = ImageTexture.create_from_image(image)
+	var material := StandardMaterial3D.new()
+	material.albedo_color = tint
+	material.albedo_texture = surface_cache[key]
+	material.roughness = 0.93
+	return material
