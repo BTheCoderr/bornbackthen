@@ -291,14 +291,14 @@ func _build_world() -> void:
 	fire.shadow_enabled = true
 	_round(Vector3(-2.18,1.03,-2.45),Vector3(0.49,0.36,0.45),iron)
 	# Bed, folded blanket, bolster.
-	_box(Vector3(-2.73,0.40,1.14),Vector3(1.00,0.42,2.1),bark)
-	_box(Vector3(-2.73,0.65,1.14),Vector3(0.94,0.18,2.05),Color("#a89973"))
+	_box(Vector3(-2.73,0.40,1.14),Vector3(1.00,0.42,2.1),bark).material_override = _authored_material("wood",bark)
+	_box(Vector3(-2.73,0.65,1.14),Vector3(0.94,0.18,2.05),Color("#a89973")).material_override = _authored_material("straw",Color("#a89973"))
 	_box(Vector3(-2.73,0.76,1.43),Vector3(0.96,0.09,1.40),wool)
 	for i in range(5):
 		_box(Vector3(-2.73,0.811,1.87+i*0.035),Vector3(0.97,0.008,0.012),Color("#a78c5f"))
 	_round(Vector3(-2.73,0.79,0.39),Vector3(0.70,0.23,0.34),Color("#cfbba0"))
 	# Breakfast table, bench, rush mat and vessels.
-	_box(Vector3(1.95,0.92,-1.36),Vector3(1.38,0.13,0.89),oak)
+	_box(Vector3(1.95,0.92,-1.36),Vector3(1.38,0.13,0.89),oak).material_override = _authored_material("oak",oak)
 	for x in [1.38,2.52]:
 		for z in [-1.72,-1.02]:
 			_box(Vector3(x,0.49,z),Vector3(0.1,0.8,0.1),bark)
