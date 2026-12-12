@@ -1,0 +1,22 @@
+from playwright.sync_api import sync_playwright
+
+with sync_playwright() as p:
+    browser = p.chromium.launch(args=["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"])
+    page = browser.new_page(viewport={"width": 1280, "height": 720})
+    errors = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.on("console", lambda msg: print(msg.type, msg.text))
+    try:
+        page.goto("http://127.0.0.1:8765/", wait_until="load")
+        page.locator("#status").wait_for(state="detached", timeout=120000)
+        page.wait_for_timeout(4000)
+        canvas = page.locator("#canvas")
+        assert canvas.is_visible()
+        assert canvas.evaluate("(c) => c.width > 0 && c.height > 0")
+        canvas.click(position={"x": 640, "y": 360})
+        page.wait_for_timeout(1500)
+        assert not errors, errors
+        print("PASS: browser startup and pointer input")
+    finally:
+        page.screenshot(path="browser-runtime.png")
+        browser.close()
