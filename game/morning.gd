@@ -144,6 +144,8 @@ func _ready() -> void:
 		_family_smoke.call_deferred()
 	elif "--identity-smoke" in OS.get_cmdline_user_args():
 		_identity_smoke.call_deferred()
+	elif "--release-smoke" in OS.get_cmdline_user_args():
+		_release_smoke.call_deferred()
 	elif "--capture" in OS.get_cmdline_user_args():
 		_capture.call_deferred()
 
@@ -1888,3 +1890,41 @@ func _weathered_surface(tint: Color, wood: bool) -> StandardMaterial3D:
 	material.albedo_texture = surface_cache[key]
 	material.roughness = 0.93
 	return material
+
+func _release_smoke() -> void:
+	var tutorial := [[1,367,57,74],[2,375,57,22],[3,377,49,22]]
+	for expected in tutorial:
+		action.pressed.emit()
+		if not _drain_motion() or [stage,minutes,warmth,hunger] != expected:
+			push_error("Release tutorial progression failed")
+			get_tree().quit(61)
+			return
+	_start_life()
+	_market_action("Market")
+	if not at_market or coins != 2:
+		get_tree().quit(62)
+		return
+	_talk_job(0)
+	_talk_job(0)
+	minutes = 480
+	_work_shift()
+	if coins != 5 or skills[0] != 4 or minutes != 540:
+		push_error("Release work and earnings failed")
+		get_tree().quit(63)
+		return
+	_market_action("Buy bread")
+	if coins != 3 or food != 4:
+		get_tree().quit(64)
+		return
+	save_path = "user://release-test-%s.json" % OS.get_process_id()
+	var saved := _save_life()
+	coins = 99
+	var loaded := _load_life()
+	var valid := saved and loaded and coins == 3 and food == 4 and skills[0] == 4
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(save_path))
+	if not valid:
+		push_error("Release persistence failed")
+		get_tree().quit(65)
+		return
+	print("PASS: tutorial, village, employer, paid work, market purchase and save/load")
+	get_tree().quit()
