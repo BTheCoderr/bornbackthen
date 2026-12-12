@@ -24,3 +24,13 @@ jobs:
         with:
           name: blender-export-fixture
           path: /tmp/exported.glb
+      - name: Fetch licensed cottage
+        run: python3 tools/fetch_medieval_assets.py
+      - name: Validate cottage conversion
+        run: blender --background --factory-startup --python-exit-code 1 --python tools/export_assets.py -- art/downloads/cottage-lod0.glb /tmp/cottage.glb
+      - uses: actions/upload-artifact@v4
+        with:
+          name: medieval-cottage
+          path: |
+            art/downloads/
+            /tmp/cottage.glb
