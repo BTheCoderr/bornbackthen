@@ -33,6 +33,60 @@ jobs:
           test -s preview/index.html
           test -s preview/index.wasm
           test -s preview/index.pck
+      - name: Compress oversized engine and install browser decoder
+        run: |
+          python3 - <<'PY'
+          import gzip, pathlib
+          p = pathlib.Path("preview/index.wasm")
+          raw = p.read_bytes()
+          compressed = gzip.compress(raw, compresslevel=9, mtime=0)
+          assert gzip.decompress(compressed) == raw
+          assert len(compressed) < 25 * 1024 * 1024
+          p.with_suffix(".wasm.gz").write_bytes(compressed)
+          p.unlink()
+          html = pathlib.Path("preview/index.html")
+          source = html.read_text()
+          decoder = """<script>
+          const originalFetch = window.fetch.bind(window);
+          window.fetch = async function(input, init) {
+            const url = new URL(input instanceof Request ? input.url : String(input), location.href);
+            if (url.origin === location.origin && url.pathname.endsWith('/index.wasm')) {
+              url.pathname += '.gz';
+              const response = await originalFetch(url, init);
+              if (!response.ok) throw new Error('Engine download failed: ' + response.status);
+              return new Response(response.body.pipeThrough(new DecompressionStream('gzip')), {
+                headers: {'Content-Type': 'application/wasm'}
+              });
+            }
+            return originalFetch(input, init);
+          };
+          </script>"""
+          assert "<head>" in source
+          html.write_text(source.replace("<head>", "<head>" + decoder, 1))
+          for f in pathlib.Path("preview").rglob("*"):
+              if f.is_file():
+                  assert f.stat().st_size <= 25 * 1024 * 1024, str(f)
+          PY
+      - name: Test compressed build in Chromium
+        run: |
+          python3 -m venv /tmp/qa
+          /tmp/qa/bin/pip install playwright==1.51.0
+          /tmp/qa/bin/playwright install --with-deps chromium
+          python3 -m http.server 8765 --directory preview >/tmp/origins-server.log 2>&1 &
+          /tmp/qa/bin/python - <<'PY'
+          from playwright.sync_api import sync_playwright
+          with sync_playwright() as p:
+              browser = p.chromium.launch(args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'])
+              page = browser.new_page(viewport={'width':1280,'height':720})
+              errors = []
+              page.on('pageerror', lambda e: errors.append(str(e)))
+              page.goto('http://127.0.0.1:8765/')
+              page.wait_for_selector('#status', state='detached', timeout=120000)
+              page.wait_for_timeout(4000)
+              assert page.locator('canvas').is_visible()
+              assert not errors, errors
+              browser.close()
+          PY
       - name: Deploy to Cloudflare Pages
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_PAGES_TOKEN }}
@@ -45,5 +99,5 @@ jobs:
         run: |
           curl --retry 5 --retry-all-errors -fsS https://bornbackthen.pages.dev/ -o /tmp/origins.html
           grep -q 'Born Back Then' /tmp/origins.html
-          curl -fsSI https://bornbackthen.pages.dev/index.wasm
+          curl -fsSI https://bornbackthen.pages.dev/index.wasm.gz
           curl -fsSI https://bornbackthen.pages.dev/index.pck
