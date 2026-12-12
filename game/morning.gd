@@ -1429,7 +1429,7 @@ func _work_shift() -> void:
 	elif energy < JOB_COST[i]+12 or hunger >= 75 or warmth < 15:
 		life_status = "Eat, warm up or rest before working."
 	else:
-		var pay := JOB_PAY[i]+int(skills[i]/20.0)
+		var pay: int = int(JOB_PAY[i])+int(skills[i]/20.0)
 		_advance_life(60)
 		energy = maxi(0,energy-JOB_COST[i]+(4 if identity.trait == 1 else 0))
 		coins = mini(999999999,coins+pay)
