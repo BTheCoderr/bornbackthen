@@ -64,3 +64,21 @@ jobs:
           name: godot-cottage-preview
           path: game/cottage-preview.png
           if-no-files-found: error
+      - name: Install matching Godot web export templates
+        run: |
+          curl --fail --location --retry 3 -o /tmp/templates.tpz https://github.com/godotengine/godot-builds/releases/download/4.3-stable/Godot_v4.3-stable_export_templates.tpz
+          unzip -q /tmp/templates.tpz -d /tmp/godot-templates
+          mkdir -p "$HOME/.local/share/godot/export_templates/4.3.stable"
+          cp /tmp/godot-templates/templates/web* "$HOME/.local/share/godot/export_templates/4.3.stable/"
+      - name: Export existing playable game to browser
+        run: |
+          mkdir -p web-preview
+          /tmp/godot/Godot_v4.3-stable_linux.x86_64 --headless --path game --export-release Web ../web-preview/index.html
+          test -s web-preview/index.html
+          test -s web-preview/index.wasm
+          test -s web-preview/index.pck
+      - uses: actions/upload-artifact@v4
+        with:
+          name: browser-game-preview
+          path: web-preview/
+          if-no-files-found: error
