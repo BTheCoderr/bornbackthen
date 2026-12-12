@@ -2,9 +2,9 @@ name: Blender asset QA
 on:
   push:
     branches: [feature/realistic-village]
-    paths: ['tools/**', 'art/**', '.github/workflows/blender-assets.yml']
+    paths: ['game/**', 'tools/**', 'art/**', '.github/workflows/blender-assets.yml']
   pull_request:
-    paths: ['tools/**', 'art/**', '.github/workflows/blender-assets.yml']
+    paths: ['game/**', 'tools/**', 'art/**', '.github/workflows/blender-assets.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -64,16 +64,22 @@ jobs:
           name: godot-cottage-preview
           path: game/cottage-preview.png
           if-no-files-found: error
+      - name: Test gameplay with imported cottage
+        env:
+          LIBGL_ALWAYS_SOFTWARE: "1"
+        run: xvfb-run -a /tmp/godot/Godot_v4.3-stable_linux.x86_64 --path game --audio-driver Dummy -- --village-smoke
       - name: Install matching Godot web export templates
         run: |
           curl --fail --location --retry 3 -o /tmp/templates.tpz https://github.com/godotengine/godot-builds/releases/download/4.3-stable/Godot_v4.3-stable_export_templates.tpz
           unzip -q /tmp/templates.tpz -d /tmp/godot-templates
           mkdir -p "$HOME/.local/share/godot/export_templates/4.3.stable"
           cp /tmp/godot-templates/templates/web* "$HOME/.local/share/godot/export_templates/4.3.stable/"
+          ls -lh "$HOME/.local/share/godot/export_templates/4.3.stable/"
+          test -s "$HOME/.local/share/godot/export_templates/4.3.stable/web_nothreads_release.zip"
       - name: Export existing playable game to browser
         run: |
           mkdir -p web-preview
-          /tmp/godot/Godot_v4.3-stable_linux.x86_64 --headless --path game --export-release Web ../web-preview/index.html
+          /tmp/godot/Godot_v4.3-stable_linux.x86_64 --headless --verbose --path game --export-release Web ../web-preview/index.html
           test -s web-preview/index.html
           test -s web-preview/index.wasm
           test -s web-preview/index.pck
