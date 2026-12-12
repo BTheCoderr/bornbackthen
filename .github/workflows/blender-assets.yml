@@ -10,14 +10,14 @@ permissions:
   contents: read
 jobs:
   export:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - name: Install Blender
-        run: sudo apt-get update && sudo apt-get install -y blender
+        run: sudo apt-get update && sudo apt-get install -y blender python3-numpy
       - name: Create temporary test fixture
-        run: blender --background --factory-startup --python-expr "import bpy; bpy.ops.wm.save_as_mainfile(filepath='/tmp/fixture.blend')"
+        run: blender --background --factory-startup --python-exit-code 1 --python-expr "import bpy; bpy.ops.wm.save_as_mainfile(filepath='/tmp/fixture.blend')"
       - name: Validate GLB export
         run: blender --background --factory-startup --python-exit-code 1 --python tools/export_assets.py -- /tmp/fixture.blend /tmp/exported.glb
       - uses: actions/upload-artifact@v4
