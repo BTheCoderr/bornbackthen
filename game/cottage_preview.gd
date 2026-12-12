@@ -26,7 +26,24 @@ func _preview() -> void:
 		quit(2)
 		return
 	var center := bounds.get_center()
-	var extent := maxf(bounds.size.length(), 1.0)
+	# Assemble a small street using the validated building asset.
+	for i in range(1, 5):
+		var house := asset.instantiate() as Node3D
+		scene.add_child(house)
+		var side := -1.0 if i % 2 == 0 else 1.0
+		house.rotation.y = PI if side < 0.0 else 0.0
+		house.position = Vector3(side * bounds.size.x * 1.6, 0, float((i + 1) / 2) * bounds.size.z * 1.7)
+	var road := MeshInstance3D.new()
+	var road_mesh := PlaneMesh.new()
+	road_mesh.size = Vector2(bounds.size.x * 0.8, bounds.size.z * 6.0)
+	road.mesh = road_mesh
+	var dirt := StandardMaterial3D.new()
+	dirt.albedo_color = Color(0.32, 0.23, 0.15)
+	dirt.roughness = 1.0
+	road.material_override = dirt
+	scene.add_child(road)
+	road.position = Vector3(center.x + bounds.size.x * 0.65, bounds.position.y - 0.01, center.z + bounds.size.z * 1.5)
+	var extent := maxf(bounds.size.length(), 1.0) * 2.5
 	var ground := MeshInstance3D.new()
 	var plane := PlaneMesh.new()
 	plane.size = Vector2(extent * 8.0, extent * 8.0)
@@ -54,7 +71,7 @@ func _preview() -> void:
 	var camera := Camera3D.new()
 	scene.add_child(camera)
 	camera.position = center + Vector3(0.85, 0.38, 0.85) * extent
-	camera.look_at(center)
+	camera.look_at(center + Vector3(0, 0, bounds.size.z * 1.2))
 	camera.current = true
 	for i in range(12):
 		await process_frame
