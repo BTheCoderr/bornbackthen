@@ -27,6 +27,18 @@ with sync_playwright() as p:
         assert canvas.is_visible()
         assert not errors, errors
         print("PASS: portrait and landscape viewport transitions")
+        touch_page = browser.new_page(viewport={"width": 844, "height": 390}, is_mobile=True, has_touch=True)
+        touch_errors = []
+        touch_page.on("pageerror", lambda error: touch_errors.append(str(error)))
+        touch_page.goto("http://127.0.0.1:8765/", wait_until="load")
+        touch_page.locator("#status").wait_for(state="detached", timeout=120000)
+        touch_canvas = touch_page.locator("#canvas")
+        assert touch_canvas.is_visible()
+        touch_page.touchscreen.tap(422, 195)
+        touch_page.wait_for_timeout(1000)
+        assert not touch_errors, touch_errors
+        touch_page.screenshot(path="browser-touch.png")
+        print("PASS: emulated mobile touch input")
     finally:
         page.screenshot(path="browser-runtime.png")
         browser.close()
