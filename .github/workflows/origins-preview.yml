@@ -1,5 +1,9 @@
 name: Origins browser preview
 on:
+  workflow_run:
+    workflows: [Blender asset QA]
+    types: [completed]
+    branches: [feature/realistic-village]
   workflow_dispatch:
     inputs:
       run_id:
@@ -22,9 +26,10 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - name: Verify source build
+        if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'feature/realistic-village')
         env:
           GH_TOKEN: ${{ github.token }}
-          RUN_ID: ${{ inputs.run_id }}
+          RUN_ID: ${{ github.event.workflow_run.id || inputs.run_id }}
         run: |
           gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID" --jq '[.name,.conclusion,.head_branch] | @tsv' | grep -Fx "$(printf 'Blender asset QA\tsuccess\tfeature/realistic-village')"
       - uses: actions/download-artifact@v4
