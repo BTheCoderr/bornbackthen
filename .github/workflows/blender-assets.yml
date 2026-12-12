@@ -68,6 +68,10 @@ jobs:
         env:
           LIBGL_ALWAYS_SOFTWARE: "1"
         run: xvfb-run -a /tmp/godot/Godot_v4.3-stable_linux.x86_64 --path game --audio-driver Dummy -- --village-smoke
+      - name: Run full first-day release progression
+        env:
+          LIBGL_ALWAYS_SOFTWARE: "1"
+        run: xvfb-run -a /tmp/godot/Godot_v4.3-stable_linux.x86_64 --path game --audio-driver Dummy -- --release-smoke
       - name: Install matching Godot web export templates
         run: |
           curl --fail --location --retry 3 -o /tmp/templates.tpz https://github.com/godotengine/godot-builds/releases/download/4.3-stable/Godot_v4.3-stable_export_templates.tpz
