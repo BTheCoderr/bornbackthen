@@ -93,3 +93,15 @@ jobs:
           name: browser-game-preview
           path: web-preview/
           if-no-files-found: error
+      - name: Verify browser runtime
+        run: |
+          python3 -m venv /tmp/browser-qa
+          /tmp/browser-qa/bin/pip install playwright==1.51.0
+          /tmp/browser-qa/bin/playwright install --with-deps chromium
+          python3 -m http.server 8765 --directory web-preview >/tmp/preview-http.log 2>&1 &
+          /tmp/browser-qa/bin/python tools/browser_smoke.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: browser-runtime-capture
+          path: browser-runtime.png
