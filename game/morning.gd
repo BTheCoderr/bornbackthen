@@ -146,6 +146,8 @@ func _ready() -> void:
 		_identity_smoke.call_deferred()
 	elif "--release-smoke" in OS.get_cmdline_user_args():
 		_release_smoke.call_deferred()
+	elif "--launch-capture" in OS.get_cmdline_user_args():
+		_launch_capture.call_deferred()
 	elif "--capture" in OS.get_cmdline_user_args():
 		_capture.call_deferred()
 
@@ -1928,3 +1930,27 @@ func _release_smoke() -> void:
 		return
 	print("PASS: tutorial, village, employer, paid work, market purchase and save/load")
 	get_tree().quit()
+
+func _launch_capture() -> void:
+	var folder := ProjectSettings.globalize_path("res://captures")
+	DirAccess.make_dir_recursive_absolute(folder)
+	for i in range(4):
+		await get_tree().create_timer(0.6).timeout
+		await RenderingServer.frame_post_draw
+		var names := ["01-dawn","02-hearth","03-breakfast","04-door"]
+		if get_viewport().get_texture().get_image().save_png(folder.path_join(names[i]+".png")) != OK:
+			get_tree().quit(71)
+			return
+		if i < 3:
+			_begin()
+			var deadline := Time.get_ticks_msec()+15000
+			while moving and Time.get_ticks_msec() < deadline:
+				await get_tree().process_frame
+			if moving or stage != i+1:
+				get_tree().quit(72)
+				return
+	_start_life()
+	_market_action("Market")
+	await get_tree().create_timer(0.6).timeout
+	await RenderingServer.frame_post_draw
+	get_tree().quit(get_viewport().get_texture().get_image().save_png(folder.path_join("05-village.png")))
