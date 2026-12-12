@@ -192,6 +192,27 @@ func _timber(a: Vector3, b: Vector3, thick: float, color: Color) -> void:
 	var piece := _box((a+b)*0.5, Vector3(thick, thick, a.distance_to(b)), color)
 	piece.look_at(b, Vector3.FORWARD if absf((b-a).normalized().dot(Vector3.UP)) > 0.95 else Vector3.UP)
 
+func _authored_material(fragment: String, fallback: Color) -> Material:
+	var key := "authored_" + fragment
+	if materials.has(key):
+		return materials[key]
+	if ResourceLoader.exists("res://assets/cottage.glb"):
+		var packed := load("res://assets/cottage.glb") as PackedScene
+		if packed != null:
+			var model := packed.instantiate()
+			for item in model.find_children("*", "MeshInstance3D", true, false):
+				var mesh := item as MeshInstance3D
+				if mesh.mesh == null:
+					continue
+				for i in range(mesh.mesh.get_surface_count()):
+					var mat := mesh.mesh.surface_get_material(i)
+					if mat != null and mat.resource_name.to_lower() == fragment:
+						materials[key] = mat
+						model.free()
+						return mat
+			model.free()
+	return _weathered_surface(fallback, fragment in ["wood","oak","plank"])
+
 func _build_world() -> void:
 	var bark := Color("#493127")
 	var oak := Color("#855539")
@@ -221,12 +242,12 @@ func _build_world() -> void:
 		for iz in range(3):
 			var wash := rng.randf_range(0.79,1.20)
 			var plank := _box(Vector3(-3.42+ix*0.38,0.075,-1.94+iz*1.95),Vector3(0.366,0.12,1.94),oak*wash)
-			plank.material_override = _weathered_surface(oak*wash, true)
+			plank.material_override = _authored_material("plank", oak*wash)
 	for i in range(15):
 		var p := Vector3(-3.43+i*0.49,0.26,-2.85)
 		_box(p,Vector3(0.47,0.34,0.40),stone*rng.randf_range(0.8,1.25))
-	_box(Vector3(0,1.56,-2.88),Vector3(7.15,2.31,0.18),clay)
-	_box(Vector3(-3.52,1.56,-0.55),Vector3(0.18,2.31,4.63),clay)
+	_box(Vector3(0,1.56,-2.88),Vector3(7.15,2.31,0.18),clay).material_override = _authored_material("daub",clay)
+	_box(Vector3(-3.52,1.56,-0.55),Vector3(0.18,2.31,4.63),clay).material_override = _authored_material("daub",clay)
 	for x in [-3.5,-1.25,0.65,3.50]:
 		_timber(Vector3(x,0.28,-2.76),Vector3(x,2.76,-2.76),0.15,bark)
 	_timber(Vector3(-3.6,2.72,-2.76),Vector3(3.6,2.72,-2.76),0.22,bark)
@@ -250,7 +271,7 @@ func _build_world() -> void:
 			if i < 3 and j > 0 and j < 5:
 				continue
 			var block := _box(Vector3(-2.85+j*0.28,0.26+i*0.27,-2.55),Vector3(0.27,0.26,0.49),stone*rng.randf_range(0.77,1.21))
-			block.material_override = _weathered_surface(stone, false)
+			block.material_override = _authored_material("stone", stone)
 	_box(Vector3(-2.15,0.19,-1.93),Vector3(1.78,0.19,1.08),stone)
 	_box(Vector3(-2.15,0.58,-2.76),Vector3(1.10,0.52,0.05),Color("#201b1a"))
 	for i in range(3):
