@@ -1,0 +1,7 @@
+.godot/
+.import/
+export_credentials.cfg
+mono_crash.*.json
+.DS_Store
+.env
+.env.*
