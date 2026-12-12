@@ -26,8 +26,11 @@ jobs:
           path: /tmp/exported.glb
       - name: Fetch licensed cottage
         run: python3 tools/fetch_medieval_assets.py
+      - name: Decompress meshopt geometry
+        run: |
+          npx --yes @gltf-transform/cli@4.2.1 decompress art/downloads/cottage-lod0.glb /tmp/cottage-source.glb
       - name: Validate cottage conversion
-        run: blender --background --factory-startup --python-exit-code 1 --python tools/export_assets.py -- art/downloads/cottage-lod0.glb /tmp/cottage.glb
+        run: blender --background --factory-startup --python-exit-code 1 --python tools/export_assets.py -- /tmp/cottage-source.glb /tmp/cottage.glb
       - uses: actions/upload-artifact@v4
         with:
           name: medieval-cottage
