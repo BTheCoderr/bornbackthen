@@ -5,7 +5,7 @@ on:
       run_id:
         description: Successful Blender asset QA run ID
         required: true
-        default: '48996052526'
+        default: '49003394282'
 permissions:
   actions: read
   contents: read
