@@ -26,9 +26,15 @@ jobs:
           path: /tmp/exported.glb
       - name: Fetch licensed cottage
         run: python3 tools/fetch_medieval_assets.py
-      - name: Decompress meshopt geometry
+      - name: Install KTX texture tools
         run: |
-          npx --yes @gltf-transform/cli@4.2.1 copy art/downloads/cottage-lod0.glb /tmp/cottage-source.glb
+          curl --fail --location --retry 3 https://github.com/KhronosGroup/KTX-Software/releases/download/v4.4.2/KTX-Software-4.4.2-Linux-x86_64.deb -o /tmp/ktx.deb
+          sudo apt-get install -y /tmp/ktx.deb
+          ktx --version
+      - name: Decompress geometry and textures
+        run: |
+          npx --yes @gltf-transform/cli@4.2.1 copy art/downloads/cottage-lod0.glb /tmp/cottage-geometry.glb
+          npx --yes @gltf-transform/cli@4.2.1 ktxdecompress /tmp/cottage-geometry.glb /tmp/cottage-source.glb
       - name: Validate cottage conversion
         run: blender --background --factory-startup --python-exit-code 1 --python tools/export_assets.py -- /tmp/cottage-source.glb /tmp/cottage.glb
       - uses: actions/upload-artifact@v4
