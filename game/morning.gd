@@ -1326,13 +1326,15 @@ func _build_village() -> void:
 	village.position = VILLAGE_ORIGIN
 	var wood := Color("#594032")
 	var plaster := Color("#c4ab83")
-	_box(Vector3(0,-0.2,0),Vector3(20,0.4,16),Color("#64704b"),village)
-	_box(Vector3(0,0.01,0),Vector3(10.6,0.03,7.6),Color("#a39577"),village)
+	var ground := _box(Vector3(0,-0.2,0),Vector3(26,0.4,22),Color("#64704b"),village)
+	ground.material_override = _weathered_surface(Color("#64704b"), false)
+	var road := _box(Vector3(0,0.01,0),Vector3(10.6,0.03,7.6),Color("#a39577"),village)
+	road.material_override = _weathered_surface(Color("#a39577"), false)
 	_add_village_ground_detail()
 	for x in [-6.8,0.0,6.8]:
 		var house := Node3D.new()
 		village.add_child(house)
-		house.position = Vector3(x,0,-5.2)
+		house.position = Vector3(x,0,-6.4)
 		if _install_cottage(house):
 			continue
 		_box(Vector3(0,1.2,0),Vector3(3.8,2.4,3.0),plaster,house)
@@ -1842,7 +1844,7 @@ func _install_cottage(parent: Node3D) -> bool:
 	if not found or bounds.size.x <= 0.01 or bounds.size.z <= 0.01:
 		model.free()
 		return false
-	var factor := minf(3.8 / bounds.size.x, 3.0 / bounds.size.z)
+	var factor := minf(5.8 / bounds.size.x, 4.8 / bounds.size.z)
 	model.scale *= factor
 	model.position -= Vector3(bounds.get_center().x, bounds.position.y, bounds.get_center().z) * factor
 	return true
