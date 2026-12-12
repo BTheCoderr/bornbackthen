@@ -93,6 +93,8 @@ var waypoints: Array[Vector3] = []
 var grid := AStarGrid2D.new()
 var actor := Node3D.new()
 var camera := Camera3D.new()
+var explore_view := false
+var camera_button: Button
 var fire := OmniLight3D.new()
 var flame := Node3D.new()
 var door := Node3D.new()
@@ -144,6 +146,10 @@ func _ready() -> void:
 		_family_smoke.call_deferred()
 	elif "--identity-smoke" in OS.get_cmdline_user_args():
 		_identity_smoke.call_deferred()
+	elif "--release-smoke" in OS.get_cmdline_user_args():
+		_release_smoke.call_deferred()
+	elif "--launch-capture" in OS.get_cmdline_user_args():
+		_launch_capture.call_deferred()
 	elif "--capture" in OS.get_cmdline_user_args():
 		_capture.call_deferred()
 
@@ -188,6 +194,27 @@ func _timber(a: Vector3, b: Vector3, thick: float, color: Color) -> void:
 	var piece := _box((a+b)*0.5, Vector3(thick, thick, a.distance_to(b)), color)
 	piece.look_at(b, Vector3.FORWARD if absf((b-a).normalized().dot(Vector3.UP)) > 0.95 else Vector3.UP)
 
+func _authored_material(fragment: String, fallback: Color) -> Material:
+	var key := "authored_" + fragment
+	if materials.has(key):
+		return materials[key]
+	if ResourceLoader.exists("res://assets/cottage.glb"):
+		var packed := load("res://assets/cottage.glb") as PackedScene
+		if packed != null:
+			var model := packed.instantiate()
+			for item in model.find_children("*", "MeshInstance3D", true, false):
+				var mesh := item as MeshInstance3D
+				if mesh.mesh == null:
+					continue
+				for i in range(mesh.mesh.get_surface_count()):
+					var mat := mesh.mesh.surface_get_material(i)
+					if mat != null and mat.resource_name.to_lower() == fragment:
+						materials[key] = mat
+						model.free()
+						return mat
+			model.free()
+	return _weathered_surface(fallback, fragment in ["wood","oak","plank"])
+
 func _build_world() -> void:
 	var bark := Color("#493127")
 	var oak := Color("#855539")
@@ -216,12 +243,13 @@ func _build_world() -> void:
 	for ix in range(19):
 		for iz in range(3):
 			var wash := rng.randf_range(0.79,1.20)
-			_box(Vector3(-3.42+ix*0.38,0.075,-1.94+iz*1.95),Vector3(0.366,0.12,1.94),oak*wash)
+			var plank := _box(Vector3(-3.42+ix*0.38,0.075,-1.94+iz*1.95),Vector3(0.366,0.12,1.94),oak*wash)
+			plank.material_override = _authored_material("plank", oak*wash)
 	for i in range(15):
 		var p := Vector3(-3.43+i*0.49,0.26,-2.85)
 		_box(p,Vector3(0.47,0.34,0.40),stone*rng.randf_range(0.8,1.25))
-	_box(Vector3(0,1.56,-2.88),Vector3(7.15,2.31,0.18),clay)
-	_box(Vector3(-3.52,1.56,-0.55),Vector3(0.18,2.31,4.63),clay)
+	_box(Vector3(0,1.56,-2.88),Vector3(7.15,2.31,0.18),clay).material_override = _authored_material("daub",clay)
+	_box(Vector3(-3.52,1.56,-0.55),Vector3(0.18,2.31,4.63),clay).material_override = _authored_material("daub",clay)
 	for x in [-3.5,-1.25,0.65,3.50]:
 		_timber(Vector3(x,0.28,-2.76),Vector3(x,2.76,-2.76),0.15,bark)
 	_timber(Vector3(-3.6,2.72,-2.76),Vector3(3.6,2.72,-2.76),0.22,bark)
@@ -244,7 +272,8 @@ func _build_world() -> void:
 		for j in range(6):
 			if i < 3 and j > 0 and j < 5:
 				continue
-			_box(Vector3(-2.85+j*0.28,0.26+i*0.27,-2.55),Vector3(0.27,0.26,0.49),stone*rng.randf_range(0.77,1.21))
+			var block := _box(Vector3(-2.85+j*0.28,0.26+i*0.27,-2.55),Vector3(0.27,0.26,0.49),stone*rng.randf_range(0.77,1.21))
+			block.material_override = _authored_material("stone", stone)
 	_box(Vector3(-2.15,0.19,-1.93),Vector3(1.78,0.19,1.08),stone)
 	_box(Vector3(-2.15,0.58,-2.76),Vector3(1.10,0.52,0.05),Color("#201b1a"))
 	for i in range(3):
@@ -262,14 +291,14 @@ func _build_world() -> void:
 	fire.shadow_enabled = true
 	_round(Vector3(-2.18,1.03,-2.45),Vector3(0.49,0.36,0.45),iron)
 	# Bed, folded blanket, bolster.
-	_box(Vector3(-2.73,0.40,1.14),Vector3(1.00,0.42,2.1),bark)
-	_box(Vector3(-2.73,0.65,1.14),Vector3(0.94,0.18,2.05),Color("#a89973"))
+	_box(Vector3(-2.73,0.40,1.14),Vector3(1.00,0.42,2.1),bark).material_override = _authored_material("wood",bark)
+	_box(Vector3(-2.73,0.65,1.14),Vector3(0.94,0.18,2.05),Color("#a89973")).material_override = _authored_material("straw",Color("#a89973"))
 	_box(Vector3(-2.73,0.76,1.43),Vector3(0.96,0.09,1.40),wool)
 	for i in range(5):
 		_box(Vector3(-2.73,0.811,1.87+i*0.035),Vector3(0.97,0.008,0.012),Color("#a78c5f"))
 	_round(Vector3(-2.73,0.79,0.39),Vector3(0.70,0.23,0.34),Color("#cfbba0"))
 	# Breakfast table, bench, rush mat and vessels.
-	_box(Vector3(1.95,0.92,-1.36),Vector3(1.38,0.13,0.89),oak)
+	_box(Vector3(1.95,0.92,-1.36),Vector3(1.38,0.13,0.89),oak).material_override = _authored_material("oak",oak)
 	for x in [1.38,2.52]:
 		for z in [-1.72,-1.02]:
 			_box(Vector3(x,0.49,z),Vector3(0.1,0.8,0.1),bark)
@@ -558,6 +587,11 @@ func _build_hud() -> void:
 	stack.add_child(stamp)
 	stats = _label(24,Color("#f5eee0"))
 	stack.add_child(stats)
+	camera_button = Button.new()
+	camera_button.text = "Explore view"
+	camera_button.pressed.connect(_toggle_camera)
+	stack.add_child(camera_button)
+	camera_button.hide()
 	footer = _panel()
 	hud.add_child(footer)
 	var row := HBoxContainer.new()
@@ -668,6 +702,10 @@ func _safe_rect() -> Rect2:
 func _layout_hud() -> void:
 	if not is_instance_valid(header):
 		return
+	var viewport_size := get_viewport().get_visible_rect().size
+	var aspect := viewport_size.x / maxf(viewport_size.y, 1.0)
+	var base_size := 13.5 if at_market else 9.2
+	camera.size = base_size * maxf(1.0, 1.6 / maxf(aspect, 0.1))
 	var safe := _safe_rect()
 	header.position = safe.position
 	header.size = header.get_combined_minimum_size()
@@ -838,6 +876,10 @@ func _update_fire() -> void:
 	fire.light_energy=(0.33 if not lit else 3.25) + 0.10*sin(ember_clock*9)
 
 func _process(delta: float) -> void:
+	if at_market and explore_view:
+		var desired := actor.position + Vector3(0,3.2,5.5)
+		camera.position = camera.position.lerp(desired, minf(delta*6.0,1.0))
+		camera.look_at(actor.position + Vector3(0,1.1,-2.0))
 	ember_clock += delta
 	if free_play:
 		life_clock += delta
@@ -1316,12 +1358,18 @@ func _build_village() -> void:
 	village.position = VILLAGE_ORIGIN
 	var wood := Color("#594032")
 	var plaster := Color("#c4ab83")
-	_box(Vector3(0,-0.2,0),Vector3(20,0.4,16),Color("#64704b"),village)
-	_box(Vector3(0,0.01,0),Vector3(10.6,0.03,7.6),Color("#a39577"),village)
+	var ground := _box(Vector3(0,-0.2,0),Vector3(26,0.4,22),Color("#64704b"),village)
+	ground.material_override = _weathered_surface(Color("#64704b"), false)
+	var road := _box(Vector3(0,0.01,0),Vector3(10.6,0.03,7.6),Color("#a39577"),village)
+	road.material_override = _weathered_surface(Color("#a39577"), false)
+	_add_village_ground_detail()
+	_add_village_landscape()
 	for x in [-6.8,0.0,6.8]:
 		var house := Node3D.new()
 		village.add_child(house)
-		house.position = Vector3(x,0,-5.2)
+		house.position = Vector3(x,0,-6.4)
+		if _install_cottage(house):
+			continue
 		_box(Vector3(0,1.2,0),Vector3(3.8,2.4,3.0),plaster,house)
 		for side in [-1,1]:
 			var roof := _box(Vector3(side*1.0,2.9,0),Vector3(2.35,0.18,3.5),Color("#746044"),house)
@@ -1365,6 +1413,11 @@ func _build_village() -> void:
 
 func _set_area(outside: bool) -> void:
 	at_market = outside
+	explore_view = false
+	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+	if is_instance_valid(camera_button):
+		camera_button.visible = outside
+		camera_button.text = "Explore view"
 	village.visible = outside
 	moving = false
 	waypoints.clear()
@@ -1376,6 +1429,7 @@ func _set_area(outside: bool) -> void:
 	camera.position = offset+Vector3(5.6,11.0,13.7)
 	camera.look_at(offset+Vector3(0,0.65,0.30))
 	_build_navigation()
+	_layout_hud()
 
 func _update_villagers(delta: float) -> void:
 	for i in range(villagers.size()):
@@ -1396,6 +1450,20 @@ func _village_smoke() -> void:
 		return
 	if not _drain_motion() or actor.position.distance_to(VILLAGE_ORIGIN+Vector3(4,0,-2)) > 0.05:
 		get_tree().quit(42)
+		return
+	_toggle_camera()
+	if not explore_view or camera.projection != Camera3D.PROJECTION_PERSPECTIVE:
+		get_tree().quit(44)
+		return
+	var destination_point := VILLAGE_ORIGIN + Vector3(1,0,1)
+	var screen_point := camera.unproject_position(destination_point)
+	_tap(screen_point)
+	if not _drain_motion() or actor.position.distance_to(destination_point) > 0.35:
+		get_tree().quit(45)
+		return
+	_toggle_camera()
+	if explore_view or camera.projection != Camera3D.PROJECTION_ORTHOGONAL:
+		get_tree().quit(46)
 		return
 	_market_action("Home")
 	if at_market or village.visible or actor.position != PLACE[2]:
@@ -1804,3 +1872,180 @@ func _identity_smoke() -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(save_path))
 	print("PASS: character identity and background persistence")
 	get_tree().quit()
+
+func _install_cottage(parent: Node3D) -> bool:
+	var path := "res://assets/cottage.glb"
+	if not ResourceLoader.exists(path):
+		return false
+	var packed := load(path) as PackedScene
+	if packed == null:
+		return false
+	var model := packed.instantiate() as Node3D
+	if model == null:
+		return false
+	parent.add_child(model)
+	var bounds := AABB()
+	var found := false
+	for item in model.find_children("*", "MeshInstance3D", true, false):
+		var mesh := item as MeshInstance3D
+		if mesh.mesh == null:
+			continue
+		var box := (parent.global_transform.affine_inverse() * mesh.global_transform) * mesh.get_aabb()
+		bounds = bounds.merge(box) if found else box
+		found = true
+	if not found or bounds.size.x <= 0.01 or bounds.size.z <= 0.01:
+		model.free()
+		return false
+	var factor := minf(5.8 / bounds.size.x, 4.8 / bounds.size.z)
+	model.scale *= factor
+	model.position -= Vector3(bounds.get_center().x, bounds.position.y, bounds.get_center().z) * factor
+	return true
+
+func _add_village_ground_detail() -> void:
+	var random := RandomNumberGenerator.new()
+	random.seed = 1450
+	var grass_mesh := QuadMesh.new()
+	grass_mesh.size = Vector2(0.13, 0.24)
+	var grass_material := StandardMaterial3D.new()
+	grass_material.albedo_color = Color("#788052")
+	grass_material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	grass_material.roughness = 1.0
+	grass_mesh.material = grass_material
+	var batch := MultiMesh.new()
+	batch.transform_format = MultiMesh.TRANSFORM_3D
+	batch.mesh = grass_mesh
+	batch.instance_count = 420
+	for i in range(batch.instance_count):
+		var side := -1.0 if i % 2 == 0 else 1.0
+		var x := side * random.randf_range(5.5, 9.7)
+		var z := random.randf_range(-2.9, 7.7)
+		var basis := Basis(Vector3.UP, random.randf_range(0.0, TAU)).scaled(Vector3.ONE * random.randf_range(0.65, 1.45))
+		batch.set_instance_transform(i, Transform3D(basis, Vector3(x, 0.12, z)))
+	var grass := MultiMeshInstance3D.new()
+	grass.multimesh = batch
+	village.add_child(grass)
+
+var surface_cache: Dictionary = {}
+
+func _weathered_surface(tint: Color, wood: bool) -> StandardMaterial3D:
+	var key := "wood" if wood else "stone"
+	if not surface_cache.has(key):
+		var noise := FastNoiseLite.new()
+		noise.seed = 1450 if wood else 1451
+		noise.frequency = 0.075 if wood else 0.12
+		var image := Image.create(128, 128, false, Image.FORMAT_RGB8)
+		for y in range(128):
+			for x in range(128):
+				var n := noise.get_noise_2d(float(x)*5.0 if wood else float(x), float(y)*0.22 if wood else float(y))
+				var value := clampf(0.77 + n*0.28, 0.4, 1.0)
+				image.set_pixel(x,y,Color(value,value,value))
+		image.generate_mipmaps()
+		surface_cache[key] = ImageTexture.create_from_image(image)
+	var material := StandardMaterial3D.new()
+	material.albedo_color = tint
+	material.albedo_texture = surface_cache[key]
+	material.roughness = 0.93
+	return material
+
+func _release_smoke() -> void:
+	var tutorial := [[1,367,57,74],[2,375,57,22],[3,377,49,22]]
+	for expected in tutorial:
+		action.pressed.emit()
+		if not _drain_motion() or [stage,minutes,warmth,hunger] != expected:
+			push_error("Release tutorial progression failed")
+			get_tree().quit(61)
+			return
+	_start_life()
+	_market_action("Market")
+	if not at_market or coins != 2:
+		get_tree().quit(62)
+		return
+	_talk_job(0)
+	_talk_job(0)
+	minutes = 480
+	_work_shift()
+	if coins != 5 or skills[0] != 4 or minutes != 540:
+		push_error("Release work and earnings failed")
+		get_tree().quit(63)
+		return
+	_market_action("Buy bread")
+	if coins != 3 or food != 4:
+		get_tree().quit(64)
+		return
+	save_path = "user://release-test-%s.json" % OS.get_process_id()
+	var saved := _save_life()
+	coins = 99
+	var loaded := _load_life()
+	var valid := saved and loaded and coins == 3 and food == 4 and skills[0] == 4
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(save_path))
+	if not valid:
+		push_error("Release persistence failed")
+		get_tree().quit(65)
+		return
+	print("PASS: tutorial, village, employer, paid work, market purchase and save/load")
+	get_tree().quit()
+
+func _launch_capture() -> void:
+	var folder := ProjectSettings.globalize_path("res://captures")
+	DirAccess.make_dir_recursive_absolute(folder)
+	for i in range(4):
+		await get_tree().create_timer(0.6).timeout
+		await RenderingServer.frame_post_draw
+		var names := ["01-dawn","02-hearth","03-breakfast","04-door"]
+		if get_viewport().get_texture().get_image().save_png(folder.path_join(names[i]+".png")) != OK:
+			get_tree().quit(71)
+			return
+		if i < 3:
+			_begin()
+			var deadline := Time.get_ticks_msec()+15000
+			while moving and Time.get_ticks_msec() < deadline:
+				await get_tree().process_frame
+			if moving or stage != i+1:
+				get_tree().quit(72)
+				return
+	_start_life()
+	_market_action("Market")
+	await get_tree().create_timer(0.6).timeout
+	await RenderingServer.frame_post_draw
+	get_tree().quit(get_viewport().get_texture().get_image().save_png(folder.path_join("05-village.png")))
+
+func _add_village_landscape() -> void:
+	var random := RandomNumberGenerator.new()
+	random.seed = 1452
+	# Background vegetation stays beyond the existing navigable village.
+	for i in range(32):
+		var x := random.randf_range(-12.0, 12.0)
+		var z := random.randf_range(-10.4, -8.9)
+		if i >= 20:
+			x = (-1.0 if i % 2 == 0 else 1.0) * random.randf_range(10.6, 12.3)
+			z = random.randf_range(-7.0, 9.5)
+		var tree := Node3D.new()
+		village.add_child(tree)
+		tree.position = Vector3(x, 0, z)
+		var h := random.randf_range(2.6, 4.4)
+		var trunk := _cylinder(Vector3(0,h*0.42,0),0.09,0.19,h*0.84,Color("#554333"),tree)
+		trunk.material_override = _weathered_surface(Color("#554333"),true)
+		for j in range(5):
+			var crown := _round(Vector3(random.randf_range(-0.65,0.65),h*0.75+random.randf_range(0.0,0.9),random.randf_range(-0.65,0.65)),Vector3(1.45,1.65,1.35)*random.randf_range(0.75,1.25),Color("#46583b").lerp(Color("#78834a"),random.randf()),tree)
+			crown.rotation.y = random.randf_range(0.0,TAU)
+	for i in range(24):
+		var side := -1.0 if i % 2 == 0 else 1.0
+		var p := Vector3(side*random.randf_range(9.5,12.0),0.13,random.randf_range(-6.0,9.5))
+		var rock := _round(p,Vector3(0.55,0.30,0.45)*random.randf_range(0.5,1.5),Color("#77756a"),village)
+		rock.material_override = _weathered_surface(Color("#77756a"),false)
+
+func _toggle_camera() -> void:
+	if not at_market:
+		return
+	explore_view = not explore_view
+	camera_button.text = "Overhead view" if explore_view else "Explore view"
+	if explore_view:
+		camera.projection = Camera3D.PROJECTION_PERSPECTIVE
+		camera.fov = 65.0
+		camera.position = actor.position + Vector3(0,3.2,5.5)
+		camera.look_at(actor.position + Vector3(0,1.1,-2.0))
+	else:
+		camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+		camera.position = VILLAGE_ORIGIN + Vector3(5.6,11.0,13.7)
+		camera.look_at(VILLAGE_ORIGIN + Vector3(0,0.65,0.30))
+	_layout_hud()
