@@ -104,4 +104,7 @@ jobs:
         if: always()
         with:
           name: browser-runtime-capture
-          path: browser-runtime.png
+          path: |
+            browser-runtime.png
+            browser-portrait.png
+            browser-touch.png
