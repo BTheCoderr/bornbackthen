@@ -1451,6 +1451,20 @@ func _village_smoke() -> void:
 	if not _drain_motion() or actor.position.distance_to(VILLAGE_ORIGIN+Vector3(4,0,-2)) > 0.05:
 		get_tree().quit(42)
 		return
+	_toggle_camera()
+	if not explore_view or camera.projection != Camera3D.PROJECTION_PERSPECTIVE:
+		get_tree().quit(44)
+		return
+	var destination_point := VILLAGE_ORIGIN + Vector3(1,0,1)
+	var screen_point := camera.unproject_position(destination_point)
+	_tap(screen_point)
+	if not _drain_motion() or actor.position.distance_to(destination_point) > 0.35:
+		get_tree().quit(45)
+		return
+	_toggle_camera()
+	if explore_view or camera.projection != Camera3D.PROJECTION_ORTHOGONAL:
+		get_tree().quit(46)
+		return
 	_market_action("Home")
 	if at_market or village.visible or actor.position != PLACE[2]:
 		get_tree().quit(43)
