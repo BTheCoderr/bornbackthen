@@ -1318,6 +1318,7 @@ func _build_village() -> void:
 	var plaster := Color("#c4ab83")
 	_box(Vector3(0,-0.2,0),Vector3(20,0.4,16),Color("#64704b"),village)
 	_box(Vector3(0,0.01,0),Vector3(10.6,0.03,7.6),Color("#a39577"),village)
+	_add_village_ground_detail()
 	for x in [-6.8,0.0,6.8]:
 		var house := Node3D.new()
 		village.add_child(house)
@@ -1834,3 +1835,27 @@ func _install_cottage(parent: Node3D) -> bool:
 	model.scale *= factor
 	model.position -= Vector3(bounds.get_center().x, bounds.position.y, bounds.get_center().z) * factor
 	return true
+
+func _add_village_ground_detail() -> void:
+	var random := RandomNumberGenerator.new()
+	random.seed = 1450
+	var grass_mesh := QuadMesh.new()
+	grass_mesh.size = Vector2(0.13, 0.24)
+	var grass_material := StandardMaterial3D.new()
+	grass_material.albedo_color = Color("#788052")
+	grass_material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	grass_material.roughness = 1.0
+	grass_mesh.material = grass_material
+	var batch := MultiMesh.new()
+	batch.transform_format = MultiMesh.TRANSFORM_3D
+	batch.mesh = grass_mesh
+	batch.instance_count = 420
+	for i in range(batch.instance_count):
+		var side := -1.0 if i % 2 == 0 else 1.0
+		var x := side * random.randf_range(5.5, 9.7)
+		var z := random.randf_range(-2.9, 7.7)
+		var basis := Basis(Vector3.UP, random.randf_range(0.0, TAU)).scaled(Vector3.ONE * random.randf_range(0.65, 1.45))
+		batch.set_instance_transform(i, Transform3D(basis, Vector3(x, 0.12, z)))
+	var grass := MultiMeshInstance3D.new()
+	grass.multimesh = batch
+	village.add_child(grass)
