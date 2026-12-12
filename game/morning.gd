@@ -668,6 +668,10 @@ func _safe_rect() -> Rect2:
 func _layout_hud() -> void:
 	if not is_instance_valid(header):
 		return
+	var viewport_size := get_viewport().get_visible_rect().size
+	var aspect := viewport_size.x / maxf(viewport_size.y, 1.0)
+	var base_size := 13.5 if at_market else 9.2
+	camera.size = base_size * maxf(1.0, 1.6 / maxf(aspect, 0.1))
 	var safe := _safe_rect()
 	header.position = safe.position
 	header.size = header.get_combined_minimum_size()
@@ -1379,6 +1383,7 @@ func _set_area(outside: bool) -> void:
 	camera.position = offset+Vector3(5.6,11.0,13.7)
 	camera.look_at(offset+Vector3(0,0.65,0.30))
 	_build_navigation()
+	_layout_hud()
 
 func _update_villagers(delta: float) -> void:
 	for i in range(villagers.size()):
