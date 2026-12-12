@@ -28,7 +28,7 @@ def main():
 
     def run(name, options, expected=None, timeout=90):
         if args.virtual_display and name not in ('version', 'import'):
-            options = [option for option in options if option != '--headless']
+            options = ['--audio-driver', 'Dummy', *[option for option in options if option != '--headless']]
         command = [str(godot), '--path', str(ROOT), *options]
         log = log_dir / (name + '.log')
         try:
