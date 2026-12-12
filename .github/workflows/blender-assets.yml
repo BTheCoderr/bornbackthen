@@ -35,6 +35,12 @@ jobs:
         run: |
           npx --yes @gltf-transform/cli@4.2.1 copy art/downloads/cottage-lod0.glb /tmp/cottage-geometry.glb
           npx --yes @gltf-transform/cli@4.2.1 ktxdecompress /tmp/cottage-geometry.glb /tmp/cottage-source.glb
+      - name: Inventory professionally modeled interior
+        run: blender --background --factory-startup --python-exit-code 1 --python tools/inspect_cottage.py -- /tmp/cottage-source.glb /tmp/cottage-inventory.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cottage-interior-inventory
+          path: /tmp/cottage-inventory.json
       - name: Validate cottage conversion
         run: blender --background --factory-startup --python-exit-code 1 --python tools/export_assets.py -- /tmp/cottage-source.glb /tmp/cottage.glb
       - uses: actions/upload-artifact@v4
