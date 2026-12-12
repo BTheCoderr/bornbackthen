@@ -1322,6 +1322,8 @@ func _build_village() -> void:
 		var house := Node3D.new()
 		village.add_child(house)
 		house.position = Vector3(x,0,-5.2)
+		if _install_cottage(house):
+			continue
 		_box(Vector3(0,1.2,0),Vector3(3.8,2.4,3.0),plaster,house)
 		for side in [-1,1]:
 			var roof := _box(Vector3(side*1.0,2.9,0),Vector3(2.35,0.18,3.5),Color("#746044"),house)
@@ -1804,3 +1806,31 @@ func _identity_smoke() -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(save_path))
 	print("PASS: character identity and background persistence")
 	get_tree().quit()
+
+func _install_cottage(parent: Node3D) -> bool:
+	var path := "res://assets/cottage.glb"
+	if not ResourceLoader.exists(path):
+		return false
+	var packed := load(path) as PackedScene
+	if packed == null:
+		return false
+	var model := packed.instantiate() as Node3D
+	if model == null:
+		return false
+	parent.add_child(model)
+	var bounds := AABB()
+	var found := false
+	for item in model.find_children("*", "MeshInstance3D", true, false):
+		var mesh := item as MeshInstance3D
+		if mesh.mesh == null:
+			continue
+		var box := (parent.global_transform.affine_inverse() * mesh.global_transform) * mesh.get_aabb()
+		bounds = bounds.merge(box) if found else box
+		found = true
+	if not found or bounds.size.x <= 0.01 or bounds.size.z <= 0.01:
+		model.free()
+		return false
+	var factor := minf(3.8 / bounds.size.x, 3.0 / bounds.size.z)
+	model.scale *= factor
+	model.position -= Vector3(bounds.get_center().x, bounds.position.y, bounds.get_center().z) * factor
+	return true
