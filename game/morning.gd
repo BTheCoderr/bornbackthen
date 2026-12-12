@@ -93,6 +93,8 @@ var waypoints: Array[Vector3] = []
 var grid := AStarGrid2D.new()
 var actor := Node3D.new()
 var camera := Camera3D.new()
+var explore_view := false
+var camera_button: Button
 var fire := OmniLight3D.new()
 var flame := Node3D.new()
 var door := Node3D.new()
@@ -585,6 +587,11 @@ func _build_hud() -> void:
 	stack.add_child(stamp)
 	stats = _label(24,Color("#f5eee0"))
 	stack.add_child(stats)
+	camera_button = Button.new()
+	camera_button.text = "Explore view"
+	camera_button.pressed.connect(_toggle_camera)
+	stack.add_child(camera_button)
+	camera_button.hide()
 	footer = _panel()
 	hud.add_child(footer)
 	var row := HBoxContainer.new()
@@ -869,6 +876,10 @@ func _update_fire() -> void:
 	fire.light_energy=(0.33 if not lit else 3.25) + 0.10*sin(ember_clock*9)
 
 func _process(delta: float) -> void:
+	if at_market and explore_view:
+		var desired := actor.position + Vector3(0,3.2,5.5)
+		camera.position = camera.position.lerp(desired, minf(delta*6.0,1.0))
+		camera.look_at(actor.position + Vector3(0,1.1,-2.0))
 	ember_clock += delta
 	if free_play:
 		life_clock += delta
@@ -1402,6 +1413,11 @@ func _build_village() -> void:
 
 func _set_area(outside: bool) -> void:
 	at_market = outside
+	explore_view = false
+	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+	if is_instance_valid(camera_button):
+		camera_button.visible = outside
+		camera_button.text = "Explore view"
 	village.visible = outside
 	moving = false
 	waypoints.clear()
@@ -2003,3 +2019,19 @@ func _add_village_landscape() -> void:
 		var p := Vector3(side*random.randf_range(9.5,12.0),0.13,random.randf_range(-6.0,9.5))
 		var rock := _round(p,Vector3(0.55,0.30,0.45)*random.randf_range(0.5,1.5),Color("#77756a"),village)
 		rock.material_override = _weathered_surface(Color("#77756a"),false)
+
+func _toggle_camera() -> void:
+	if not at_market:
+		return
+	explore_view = not explore_view
+	camera_button.text = "Overhead view" if explore_view else "Explore view"
+	if explore_view:
+		camera.projection = Camera3D.PROJECTION_PERSPECTIVE
+		camera.fov = 65.0
+		camera.position = actor.position + Vector3(0,3.2,5.5)
+		camera.look_at(actor.position + Vector3(0,1.1,-2.0))
+	else:
+		camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+		camera.position = VILLAGE_ORIGIN + Vector3(5.6,11.0,13.7)
+		camera.look_at(VILLAGE_ORIGIN + Vector3(0,0.65,0.30))
+	_layout_hud()
