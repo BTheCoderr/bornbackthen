@@ -16,6 +16,7 @@ ERROR = re.compile(r'(?im)^\s*(?:SCRIPT ERROR|ERROR|Parse Error|ERROR:).*')
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--godot', default=os.environ.get('GODOT', '/Applications/Godot.app/Contents/MacOS/Godot'))
+    parser.add_argument('--virtual-display', action='store_true', help='Use real renderer on an existing virtual display')
     parser.add_argument('--headless-only', action='store_true', help='Skip graphical capture and wide-window touch check')
     args = parser.parse_args()
     godot = Path(args.godot).expanduser()
@@ -26,6 +27,8 @@ def main():
     log_dir.mkdir(parents=True, exist_ok=False)
 
     def run(name, options, expected=None, timeout=90):
+        if args.virtual_display and name not in ('version', 'import'):
+            options = [option for option in options if option != '--headless']
         command = [str(godot), '--path', str(ROOT), *options]
         log = log_dir / (name + '.log')
         try:
