@@ -17,6 +17,16 @@ with sync_playwright() as p:
         page.wait_for_timeout(1500)
         assert not errors, errors
         print("PASS: browser startup and pointer input")
+        page.set_viewport_size({"width": 390, "height": 844})
+        page.wait_for_timeout(1500)
+        assert canvas.is_visible()
+        assert canvas.evaluate("(c) => c.width > 0 && c.height > 0")
+        page.screenshot(path="browser-portrait.png")
+        page.set_viewport_size({"width": 844, "height": 390})
+        page.wait_for_timeout(1500)
+        assert canvas.is_visible()
+        assert not errors, errors
+        print("PASS: portrait and landscape viewport transitions")
     finally:
         page.screenshot(path="browser-runtime.png")
         browser.close()
