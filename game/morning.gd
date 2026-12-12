@@ -1331,6 +1331,7 @@ func _build_village() -> void:
 	var road := _box(Vector3(0,0.01,0),Vector3(10.6,0.03,7.6),Color("#a39577"),village)
 	road.material_override = _weathered_surface(Color("#a39577"), false)
 	_add_village_ground_detail()
+	_add_village_landscape()
 	for x in [-6.8,0.0,6.8]:
 		var house := Node3D.new()
 		village.add_child(house)
@@ -1956,3 +1957,28 @@ func _launch_capture() -> void:
 	await get_tree().create_timer(0.6).timeout
 	await RenderingServer.frame_post_draw
 	get_tree().quit(get_viewport().get_texture().get_image().save_png(folder.path_join("05-village.png")))
+
+func _add_village_landscape() -> void:
+	var random := RandomNumberGenerator.new()
+	random.seed = 1452
+	# Background vegetation stays beyond the existing navigable village.
+	for i in range(32):
+		var x := random.randf_range(-12.0, 12.0)
+		var z := random.randf_range(-10.4, -8.9)
+		if i >= 20:
+			x = (-1.0 if i % 2 == 0 else 1.0) * random.randf_range(10.6, 12.3)
+			z = random.randf_range(-7.0, 9.5)
+		var tree := Node3D.new()
+		village.add_child(tree)
+		tree.position = Vector3(x, 0, z)
+		var h := random.randf_range(2.6, 4.4)
+		var trunk := _cylinder(Vector3(0,h*0.42,0),0.09,0.19,h*0.84,Color("#554333"),tree)
+		trunk.material_override = _weathered_surface(Color("#554333"),true)
+		for j in range(5):
+			var crown := _round(Vector3(random.randf_range(-0.65,0.65),h*0.75+random.randf_range(0.0,0.9),random.randf_range(-0.65,0.65)),Vector3(1.45,1.65,1.35)*random.randf_range(0.75,1.25),Color("#46583b").lerp(Color("#78834a"),random.randf()),tree)
+			crown.rotation.y = random.randf_range(0.0,TAU)
+	for i in range(24):
+		var side := -1.0 if i % 2 == 0 else 1.0
+		var p := Vector3(side*random.randf_range(9.5,12.0),0.13,random.randf_range(-6.0,9.5))
+		var rock := _round(p,Vector3(0.55,0.30,0.45)*random.randf_range(0.5,1.5),Color("#77756a"),village)
+		rock.material_override = _weathered_surface(Color("#77756a"),false)
