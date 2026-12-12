@@ -33,6 +33,7 @@ def main():
             output = proc.stdout
             log.write_text(output, encoding='utf-8')
             if proc.returncode or ERROR.search(output) or (expected and expected not in output):
+                print(output, flush=True)
                 raise RuntimeError(f'{name} failed (exit {proc.returncode}); inspect {log}')
         except subprocess.TimeoutExpired as exc:
             output = exc.stdout or b''
